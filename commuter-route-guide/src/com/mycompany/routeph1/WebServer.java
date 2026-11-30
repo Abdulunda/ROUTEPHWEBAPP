@@ -36,7 +36,7 @@ public class WebServer {
         }
         // Environment variables (used when hosting online) override config.properties
         String[][] env = {{"DB_URL", "db.url"}, {"DB_USER", "db.user"}, {"DB_PASSWORD", "db.password"}, {"MAIL_USER", "mail.user"},
-                {"MAIL_APP_PASSWORD", "mail.appPassword"}, {"ADMIN_EMAIL", "admin.email"}, {"ADMIN_PASSWORD", "admin.password"},
+                {"MAIL_APP_PASSWORD", "mail.appPassword"}, {"BREVO_API_KEY", "mail.brevoApiKey"}, {"MAIL_FROM", "mail.from"}, {"MAIL_FROM_NAME", "mail.fromName"}, {"ADMIN_EMAIL", "admin.email"}, {"ADMIN_PASSWORD", "admin.password"},
                 {"WEB_DIR", "web.dir"}, {"PORT", "server.port"}};
         for (String[] e : env) {
             String v = System.getenv(e[0]);
@@ -55,8 +55,8 @@ public class WebServer {
             System.out.println("[DB] Start MySQL in XAMPP and make sure lib/mysql-connector-j-*.jar exists.");
         }
         System.out.println(Mailer.isConfigured()
-                ? "[MAIL] Gmail OTP enabled for " + Mailer.user
-                : "[MAIL] Gmail not configured in config.properties - OTP codes will be printed here in the console.");
+                ? "[MAIL] OTP email enabled via " + Mailer.mode()
+                : "[MAIL] Email not configured - OTP codes will be printed here in the console.");
 
         int port = Integer.parseInt(cfg.getProperty("server.port", "8080"));
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -300,7 +300,7 @@ public class WebServer {
             } catch (IOException e) {
                 System.out.println("[MAIL] Failed: " + e);
                 Db.update("DELETE FROM otp_codes WHERE email=?", email);   // so you can retry right away
-                throw new ApiException(502, "Could not send the OTP email. Check mail.user and mail.appPassword in config.properties (see the Java console for the reason).");
+                throw new ApiException(502, "Could not send the OTP email. Check the email settings (see the server log for the reason).");
             }
         } else {
             System.out.println("\n[DEV OTP] " + email + " -> " + code + "\n");
