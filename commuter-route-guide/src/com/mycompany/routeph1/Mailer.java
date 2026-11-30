@@ -12,18 +12,61 @@ import javax.net.ssl.SSLSocketFactory;
 /** Sends email through Gmail SMTP (SSL, port 465) with no external library. */
 public class Mailer {
 
-    static String user, appPass;
+    static String user, appPass, brevoKey = "", fromEmail = "", fromName = "RoutePH";
 
     public static void init(Properties cfg) {
         user = cfg.getProperty("mail.user", "").trim();
         appPass = cfg.getProperty("mail.appPassword", "").replace(" ", "").trim();
+        brevoKey = cfg.getProperty("mail.brevoApiKey", "").trim();
+        fromEmail = cfg.getProperty("mail.from", "").trim();
+        fromName = cfg.getProperty("mail.fromName", "RoutePH").trim();
     }
 
+    /** True when emails go out through the Brevo HTTP API (works on free Render, where SMTP is blocked). */
+    public static boolean usesBrevo() { return !brevoKey.isEmpty() && !fromEmail.isEmpty(); }
+
+    public static String mode() { return usesBrevo() ? "Brevo (" + fromEmail + ")" : "Gmail (" + user + ")"; }
+
     public static boolean isConfigured() {
+        if (usesBrevo()) return true;
         return !user.isEmpty() && !user.startsWith("yourgmail") && !appPass.isEmpty() && !appPass.startsWith("xxxx");
     }
 
+    private static String q(String v) {
+        StringBuilder b = new StringBuilder("\"");
+        for (char c : v.toCharArray()) {
+            switch (c) {
+                case '"': b.append("\\\""); break;
+                case '\\': b.append("\\\\"); break;
+                case '\n': b.append("\\n"); break;
+                case '\r': break;
+                case '\t': b.append("\\t"); break;
+                default: if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.append(c);
+            }
+        }
+        return b.append('"').toString();
+    }
+
+    private static void sendBrevo(String to, String subject, String html) throws IOException {
+        String body = "{\"sender\":{\"name\":" + q(fromName) + ",\"email\":" + q(fromEmail) + "},"
+                + "\"to\":[{\"email\":" + q(to) + "}],"
+                + "\"subject\":" + q(subject) + ",\"htmlContent\":" + q(html) + "}";
+        try {
+            java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(java.time.Duration.ofSeconds(20))
+                    .header("api-key", brevoKey).header("accept", "application/json").header("content-type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
+            java.net.http.HttpResponse<String> res = java.net.http.HttpClient.newHttpClient()
+                    .send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() / 100 != 2) throw new IOException("Brevo error " + res.statusCode() + ": " + res.body());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Brevo request interrupted");
+        }
+    }
+
     public static void send(String to, String subject, String html) throws IOException {
+        if (usesBrevo()) { sendBrevo(to, subject, html); return; }
         try (SSLSocket s = (SSLSocket) SSLSocketFactory.getDefault().createSocket("smtp.gmail.com", 465)) {
             s.setSoTimeout(20000);
             BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
