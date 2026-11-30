@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoutePH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="toast" class="toast" hidden></div>
+
+<!-- ================= AUTH (split screen) ================= -->
+<section id="viewAuth" class="view auth" hidden>
+  <aside class="side">
+    <div class="brand">RoutePH</div>
+    <div class="tag">
+      <h2 id="sideTitle">From PUP Sta Mesa to your location.</h2>
+      <p id="sideText">Step-by-step commute routes, shared tips from other commuters.</p>
+    </div>
+  </aside>
+  <div class="pane">
+    <div class="mbrand">RoutePH</div>
+
+    <!-- login -->
+    <form class="panel" data-p="login" id="fLogin" novalidate>
+      <h1>Welcome</h1>
+      <p class="sub">Log in to comment on routes and see your notifications.</p>
+      <label>Email<input id="lEmail" type="email" placeholder="Enter email" autocomplete="email"></label>
+      <label>Password<input id="lPass" type="password" placeholder="Enter password" autocomplete="current-password"></label>
+      <div class="right"><a href="#" class="lnk" data-go="forgot">Forgot password?</a></div>
+      <button class="btn">Log In</button>
+      <p class="alt">New commuter? <a href="#" class="lnk" data-go="register">Create account</a></p>
+    </form>
+
+    <!-- register -->
+    <form class="panel" data-p="register" id="fRegister" hidden novalidate>
+      <h1>Create your account</h1>
+      <p class="sub">Sign up to post comments and get reply notifications.</p>
+      <label>Username<input id="rName" placeholder="Enter username" autocomplete="username"></label>
+      <label>Email<input id="rEmail" type="email" placeholder="Enter email" autocomplete="email"></label>
+      <label>Password<input id="rPass" type="password" placeholder="At least 8 characters" autocomplete="new-password"></label>
+      <label>Confirm password<input id="rPass2" type="password" placeholder="Re-enter password" autocomplete="new-password"></label>
+      <button class="btn">Create Account</button>
+      <p class="alt">Already have an account? <a href="#" class="lnk" data-go="login">Log in</a></p>
+    </form>
+
+    <!-- forgot: step 1 -->
+    <form class="panel" data-p="forgot" id="fForgot" hidden novalidate>
+      <div class="step">STEP 1 OF 3</div>
+      <h1>Forgot your password?</h1>
+      <p class="sub">Enter the email you signed up with and we will send a 6-digit code to confirm it is you.</p>
+      <label>Email<input id="fEmail" type="email" placeholder="Enter email" autocomplete="email"></label>
+      <button class="btn">Send OTP</button>
+      <p class="alt"><a href="#" class="lnk" data-go="login">Back to log in</a></p>
+    </form>
+
+    <!-- otp: step 2 -->
+    <form class="panel" data-p="otp" id="fOtp" hidden novalidate>
+      <a href="#" class="back" id="otpBack" aria-label="Back">‹</a>
+      <div class="step" id="otpStep">STEP 2 OF 3</div>
+      <h1>Enter the code</h1>
+      <p class="sub">We sent a 6-digit code to <b id="otpEmail"></b>. It expires in 5 minutes.</p>
+      <div class="boxes" id="boxes">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 5">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+      </div>
+      <button class="btn">Verify Code</button>
+      <p class="alt" id="resendRow">Did not get it? <span id="resendTxt">Resend in 0:30</span></p>
+      <p class="alt"><a href="#" class="lnk" id="otpOther">Use a different email</a></p>
+    </form>
+
+    <!-- reset: step 3 -->
+    <form class="panel" data-p="reset" id="fReset" hidden novalidate>
+      <div class="step">STEP 3 OF 3</div>
+      <h1>Create a new password</h1>
+      <p class="sub">Choose a password with at least 8 characters.</p>
+      <label>New password<input id="nPass" type="password" placeholder="At least 8 characters" autocomplete="new-password"></label>
+      <label>Confirm password<input id="nPass2" type="password" placeholder="Re-enter password" autocomplete="new-password"></label>
+      <button class="btn">Save password</button>
+    </form>
+  </div>
+</section>
+
+<!-- ================= APP BAR (home + route) ================= -->
+<header id="appbar" class="appbar" hidden>
+  <a href="#" class="logo" id="logo">RoutePH</a>
+  <div class="me">
+    <div class="who"><b id="who"></b><a href="#" id="btnLogout">Log out</a></div>
+    <button class="bell" id="btnBell" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <i id="dot" class="dot" hidden></i>
+    </button>
+  </div>
+</header>
+
+<!-- ================= ADMIN (sidebar layout) ================= -->
+<section id="viewAdmin" class="view adm" hidden>
+  <aside class="adm-side">
+    <div>
+      <div class="adm-logo">RoutePH</div>
+      <div class="adm-tag">ADMIN</div>
+    </div>
+    <nav id="admNav">
+      <button data-tab="dashboard">Dashboard</button>
+      <button data-tab="routes">Routes</button>
+      <button data-tab="comments">Comments</button>
+      <button data-tab="updates">Updates</button>
+      <button data-tab="users">Users</button>
+    </nav>
+    <div class="adm-foot">Signed in as Admin<br><a href="#" id="admLogout">Log out</a></div>
+  </aside>
+  <div class="adm-main" id="admMain"></div>
+</section>
+
+<main class="wrap">
+  <!-- ================= HOME ================= -->
+  <section id="viewHome" class="view" hidden>
+    <div class="banner">
+      <div><small>LATEST UPDATE</small><p id="bannerText">“No new updates”</p></div>
+      <a href="#" id="bannerAll" class="viewall">View all</a>
+    </div>
+    <div class="cols">
+      <div class="left">
+        <div class="card loc">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <div><small>YOUR LOCATION (FIXED)</small><b>Polytechnic University of the Philippines</b><span>1016 Anonas Street, Sta Mesa Manila</span></div>
+        </div>
+        <h4 class="cap">CHOOSE YOUR DESTINATION.</h4>
+        <div id="destList"></div>
+        <p class="soon">More destinations coming soon.</p>
+      </div>
+      <div class="right-col">
+        <h4 class="cap">CHOOSE A ROUTE</h4>
+        <div id="routeList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ROUTE ================= -->
+  <section id="viewRoute" class="view" hidden>
+    <a href="#" class="backlink" id="routeBack">‹ Back</a>
+    <h1 class="rtitle" id="rTitle"></h1>
+    <div class="cols rcols">
+      <div class="main">
+        <div class="mapcard" id="mapCard">
+          <div id="map"></div>
+          <button class="navclose" id="navEnd" hidden>✕ End navigation</button>
+          <div class="navsheet" id="navSheet" hidden>
+            <div class="navtop"><span class="chip" id="navCount"></span></div>
+            <div class="navtext" id="navText"></div>
+            <div class="navinfo" id="navInfo"></div>
+            <div class="navbtns">
+              <button class="btn light" id="navPrev">‹ Back</button>
+              <button class="btn" id="navNext">Next step ›</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="printArea">
+          <h4 class="cap in">ROUTE PROVIDED</h4>
+          <ol class="timeline" id="steps"></ol>
+        </div>
+        <button class="btn big" id="btnNav">Start Navigation</button>
+
+        <hr class="sep">
+        <h4 class="cap">COMMENTS</h4>
+        <form id="fComment" class="cform">
+          <input id="cText" placeholder="Write a comment..." maxlength="1000">
+          <button class="post">POST</button>
+        </form>
+        <div id="comments"></div>
+      </div>
+
+      <aside class="aside">
+        <div class="card tint pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <b id="pillText">PUP Sta Mesa → Bulacan</b>
+        </div>
+        <div class="card">
+          <small class="cap in">SUMMARY</small>
+          <p class="sum" id="rSummary"></p>
+          <p class="muted" id="rSteps"></p>
+          <div class="chips" id="rChips"></div>
+        </div>
+        <button class="wbtn" id="btnAnother">Choose Another Route</button>
+        <button class="wbtn" id="btnChange">Change Destination</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= NOTIFICATIONS ================= -->
+  <section id="viewNotif" class="view" hidden>
+    <div class="nhead">
+      <div class="ntitle"><a href="#" class="back" id="notifBack" aria-label="Back">‹</a><h1>Notification</h1></div>
+      <div class="nlinks"><a href="#" id="notifHome" class="home">Home</a><a href="#" id="markAll">Mark all as read</a></div>
+    </div>
+    <button class="all">All</button>
+    <div id="notifList" class="nlist"></div>
+  </section>
+</main>
+
+<div id="advModal" class="modal" hidden>
+  <div class="sheet adv" role="dialog" aria-modal="true">
+    <button class="x" id="advX" aria-label="Close">✕</button>
+    <div class="k" id="advK">Service advisory</div>
+    <h2 id="advT"></h2>
+    <p id="advB"></p>
+    <p class="effective" id="advE" hidden></p>
+    <div id="advR" hidden>
+      <h4 class="cap">AFFECTED ROUTES</h4>
+      <div id="advLinks"></div>
+    </div>
+    <button class="vroute" id="advView" hidden>View Route</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
