@@ -48,11 +48,11 @@ public class WebServer {
         try {
             Db.init(cfg);
             dbReady = true;
-            System.out.println("[DB] Connected to MySQL (XAMPP). Tables are ready.");
+            System.out.println("[DB] Connected to MySQL (" + dbHost(cfg.getProperty("db.url", "")) + "). Tables are ready.");
             ensureAdmin(cfg);
         } catch (Throwable t) {
             System.out.println("[DB] NOT connected: " + t);
-            System.out.println("[DB] Start MySQL in XAMPP and make sure lib/mysql-connector-j-*.jar exists.");
+            System.out.println("[DB] Check DB_URL / DB_USER / DB_PASSWORD (or config.properties), that the database allows remote connections, and that the MySQL connector jar exists.");
         }
         System.out.println(Mailer.isConfigured()
                 ? "[MAIL] OTP email enabled via " + Mailer.mode()
@@ -63,7 +63,7 @@ public class WebServer {
         server.createContext("/", WebServer::handle);
         server.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(16));
         server.start();
-        System.out.println("\nOpen the app:  http://localhost:" + port + "\n");
+        System.out.println("\nServer running on port " + port + "  (local: http://localhost:" + port + ")\n");
     }
 
     // ---------------------------------------------------------------- routing
@@ -383,8 +383,17 @@ public class WebServer {
     }
 
     // --------------------------------------------------------------- helpers
+    /** Host part of a jdbc:mysql://host:port/db URL, for log messages only (never prints credentials). */
+    static String dbHost(String url) {
+        try {
+            String u = url.replaceFirst("^jdbc:mysql://", "");
+            int end = u.indexOf('/');
+            return end < 0 ? u : u.substring(0, end);
+        } catch (Exception e) { return "database"; }
+    }
+
     static void needDb() {
-        if (!dbReady) throw new ApiException(503, "Database is offline. Start MySQL in XAMPP, then restart the Java server.");
+        if (!dbReady) throw new ApiException(503, "Database is offline. Check the database settings and that MySQL is reachable, then restart the server.");
     }
 
     static String token(HttpExchange ex) {
