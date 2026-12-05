@@ -171,15 +171,26 @@ function logout(silent) {
   if (!silent && S.token) api('/logout', {}).catch(() => {});
   S.token = ''; S.user = null; localStorage.removeItem('token'); endNav(true); go('login');
 }
-$('#btnLogout').addEventListener('click', (e) => { e.preventDefault(); logout(); });
+$$('.signout').forEach((b) => b.addEventListener('click', () => logout()));
+function fillUser() {
+  const u = S.user || {}, n = u.name || 'User';
+  $$('.uname').forEach((x) => (x.textContent = n)); $$('.uemail').forEach((x) => (x.textContent = u.email || ''));
+  $$('.av').forEach((x) => (x.textContent = n.charAt(0).toUpperCase()));
+  $$('.urole').forEach((x) => (x.textContent = u.role === 'admin' ? 'Developer' : 'Commuter'));
+}
+$$('.ubtn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const m = b.nextElementSibling; const o = m.hidden; $$('.umenu').forEach((x) => (x.hidden = true)); m.hidden = !o; }));
+document.addEventListener('click', () => $$('.umenu').forEach((x) => (x.hidden = true)));
+function hideSplash() { const s = $('#splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 450); }
+const wait = (t0) => new Promise((r) => setTimeout(r, Math.max(0, 1100 - (Date.now() - t0))));
 
 async function boot() {
-  if (S.token) { try { S.user = await api('/me'); return enterApp(); } catch (e) { /* fall through */ } }
-  go('login');
+  const t0 = Date.now();
+  if (S.token) { try { S.user = await api('/me'); await enterApp(); await wait(t0); return hideSplash(); } catch (e) { /* fall through */ } }
+  go('login'); await wait(t0); hideSplash();
 }
 async function enterApp() {
+  fillUser();
   if (S.user.role === 'admin') return openAdmin();          // admin.js
-  $('#who').textContent = S.user.name;
   await goHome(); loadBanner();
 }
 async function goHome() {
