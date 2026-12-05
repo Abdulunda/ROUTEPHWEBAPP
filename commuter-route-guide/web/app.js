@@ -78,6 +78,7 @@ $('#fRegister').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('#rName').value.trim(), email = $('#rEmail').value.trim(), p = $('#rPass').value;
   if (!name || !email) return toast('Please fill in all fields.', true);
+  if (name.includes('@')) return toast('Username cannot be an email address.', true);
   if (p.length < 8) return toast('Password must be at least 8 characters.', true);
   if (p !== $('#rPass2').value) return toast('Passwords do not match.', true);
   run(e.submitter, async () => {
@@ -173,10 +174,10 @@ function logout(silent) {
 }
 $$('.signout').forEach((b) => b.addEventListener('click', () => logout()));
 function fillUser() {
-  const u = S.user || {}, n = u.name || 'User';
+  const u = S.user || {}, n = (u.name || '').split('@')[0] || 'User';   // never show an email as the name
   $$('.uname').forEach((x) => (x.textContent = n)); $$('.uemail').forEach((x) => (x.textContent = u.email || ''));
   $$('.av').forEach((x) => (x.textContent = n.charAt(0).toUpperCase()));
-  $$('.urole').forEach((x) => (x.textContent = u.role === 'admin' ? 'Developer' : 'Commuter'));
+  $$('.urole').forEach((x) => (x.textContent = u.role === 'admin' ? 'Developer' : 'User'));
 }
 $$('.ubtn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const m = b.nextElementSibling; const o = m.hidden; $$('.umenu').forEach((x) => (x.hidden = true)); m.hidden = !o; }));
 document.addEventListener('click', () => $$('.umenu').forEach((x) => (x.hidden = true)));
@@ -501,3 +502,13 @@ $('#notifBack').addEventListener('click', (e) => { e.preventDefault(); goHome();
 $('#notifHome').addEventListener('click', (e) => { e.preventDefault(); goHome(); });
 
 boot();
+
+/* ---------- terms of service / privacy policy ---------- */
+$$('[data-legal]').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  ['terms', 'privacy'].forEach((k) => ($('#legal-' + k).hidden = k !== a.dataset.legal));
+  $('#legalModal').hidden = false; $('.legal-body').scrollTop = 0;
+}));
+$('#legalClose').addEventListener('click', () => ($('#legalModal').hidden = true));
+$('#legalModal').addEventListener('click', (e) => { if (e.target.id === 'legalModal') e.target.hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#legalModal').hidden = true; });
