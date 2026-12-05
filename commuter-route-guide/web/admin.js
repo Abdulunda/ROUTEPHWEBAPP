@@ -81,7 +81,7 @@ function drawRoutes(m) {
     });
     left.append(el('h4', { className: 'acap', textContent: d.name.toUpperCase() + ' ROUTES' }));
     d.routes.forEach((r) => {
-      const b = el('button', { className: 'abox route' + (ADM.draft && ADM.draft.id === r.id ? ' sel' : '') }, document.createTextNode(r.title + ' '), el('span', { textContent: r.steps.length + (r.steps.length === 1 ? ' step' : ' steps') }));
+      const b = el('button', { className: 'abox route' + (ADM.draft && ADM.draft.id === r.id ? ' sel' : '') }, document.createTextNode(r.title));
       b.addEventListener('click', () => {
         ADM.draft = { id: r.id, destinationId: d.id, title: r.title, summary: r.summary, steps: r.steps.map((s) => ({ ...s })) };
         drawRoutes(m);
