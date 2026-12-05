@@ -229,12 +229,14 @@ public class WebServer {
     static void ensureAdmin(Properties cfg) throws Exception {
         String email = cfg.getProperty("admin.email", "admin@routeph.com").trim().toLowerCase();
         String pw = cfg.getProperty("admin.password", "Admin@12345");
+        // full name of the developer account
+        Db.update("UPDATE users SET name='Abdul-Rashid Unda' WHERE role='admin' AND name IN ('Abdul-Rashid','Admin')");
         if (Db.one("SELECT id FROM users WHERE role='admin' LIMIT 1") == null) {
             String salt = hex(randomBytes(16));
             if (Db.one("SELECT id FROM users WHERE email=?", email) != null)
                 Db.update("UPDATE users SET role='admin', verified=1, banned=0 WHERE email=?", email);
             else
-                Db.insert("INSERT INTO users(name,email,password_hash,salt,verified,role) VALUES('Admin',?,?,?,1,'admin')", email, hashPw(pw, salt), salt);
+                Db.insert("INSERT INTO users(name,email,password_hash,salt,verified,role) VALUES('Abdul-Rashid Unda',?,?,?,1,'admin')", email, hashPw(pw, salt), salt);
             System.out.println("[ADMIN] Admin account ready:  " + email + "   (password is admin.password in config.properties)");
         } else {
             System.out.println("[ADMIN] Admin account exists.");
