@@ -37,14 +37,14 @@
       <div class="right"><a href="#" class="lnk" data-go="forgot">Forgot password?</a></div>
       <button class="btn">Log In</button>
       <p class="alt">New commuter? <a href="#" class="lnk" data-go="register">Create account</a></p>
-      <p class="legal">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
+      <p class="legal">By continuing, you agree to our <a href="#" class="lnk" data-legal="terms">Terms of Service</a> and <a href="#" class="lnk" data-legal="privacy">Privacy Policy</a>.</p>
     </form>
 
     <!-- register -->
     <form class="panel" data-p="register" id="fRegister" hidden novalidate>
       <h1>Create your account</h1>
       <p class="sub">Sign up to post comments and get reply notifications.</p>
-      <label>Username<input id="rName" placeholder="Enter username" autocomplete="username"></label>
+      <label>Username<input id="rName" placeholder="Enter username" autocomplete="nickname"></label>
       <label>Email<input id="rEmail" type="email" placeholder="Enter email" autocomplete="email"></label>
       <label>Password<input id="rPass" type="password" placeholder="At least 8 characters" autocomplete="new-password"></label>
       <label>Confirm password<input id="rPass2" type="password" placeholder="Re-enter password" autocomplete="new-password"></label>
@@ -98,7 +98,7 @@
   <a href="#" class="logo" id="logo"><img class="lg" src="logo.svg" alt="">RoutePH</a>
   <div class="me">
     <div class="udrop" id="uHome">
-      <button class="ubtn" type="button" aria-haspopup="true"><span class="av"></span><span class="un"><b class="uname"></b><small class="urole">Commuter</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="ubtn" type="button" aria-haspopup="true"><span class="av"></span><span class="un"><b class="uname"></b><small class="urole">User</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="umenu" hidden><div class="uinfo"><b class="uname"></b><small class="uemail"></small></div><button type="button" class="signout">Sign Out</button></div>
     </div>
     <button class="bell" id="btnBell" aria-label="Notifications">
@@ -229,6 +229,7 @@
   </div>
 </div>
 
+<div id="legalModal" class="legal-ov" hidden><div class="legal-box" role="dialog" aria-modal="true"><div class="legal-body"><div id="legal-terms" hidden><h2>Terms of Service</h2><p><small>Note: Please read before using RoutePH.</small></p><h4>Use of RoutePH</h4><p>RoutePH is a guide to commute routes from PUP Sta. Mesa. By using it, you agree to these terms.</p><h4>Route information</h4><p>Routes, steps and maps are for guidance only. Actual routes, schedules and road conditions may change. Stay alert and check conditions while travelling.</p><h4>Your account</h4><p>Give correct information and keep your password private.</p><h4>Comments</h4><p>Do not post spam, offensive or misleading content. The developer may remove comments and ban accounts that break this rule.</p><h4>Changes</h4><p>Routes and these terms may be updated at any time.</p></div><div id="legal-privacy" hidden><h2>Privacy Policy</h2><p><small>Note: Please read before using RoutePH.</small></p><h4>What we collect</h4><p>Your username, email address, password (stored in hashed form), comments, replies, likes, reports and the routes you view.</p><h4>How we use it</h4><p>To sign you in, send verification codes, show your comments and notifications, and manage the app.</p><h4>Who can see it</h4><p>Other users see your username on your comments. The developer can see account details such as your email.</p><h4>Location</h4><p>If you allow GPS during navigation, it is used to show your position on the map. Map and road routing requests go to OpenStreetMap and OSRM services.</p></div></div><button type="button" class="btn" id="legalClose">Close</button></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
 <script src="admin.js"></script>
