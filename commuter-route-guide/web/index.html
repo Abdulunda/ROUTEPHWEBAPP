@@ -8,32 +8,36 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<meta name="theme-color" content="#2a50cf">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
+<div id="splash" class="splash"><img src="logo-white.svg" alt=""><b>RoutePH</b><div class="bar"><i></i></div><span>Loading...</span></div>
 
 <!-- ================= AUTH (split screen) ================= -->
 <section id="viewAuth" class="view auth" hidden>
   <aside class="side">
-    <div class="brand">RoutePH</div>
+    <div class="brand"><img class="lg" src="logo.svg" alt="">RoutePH</div>
     <div class="tag">
       <h2 id="sideTitle">From PUP Sta Mesa to your location.</h2>
       <p id="sideText">Step-by-step commute routes, shared tips from other commuters.</p>
     </div>
   </aside>
   <div class="pane">
-    <div class="mbrand">RoutePH</div>
+    <div class="mbrand"><img class="lg" src="logo.svg" alt="">RoutePH</div>
 
     <!-- login -->
     <form class="panel" data-p="login" id="fLogin" novalidate>
-      <h1>Welcome</h1>
+      <img class="lgbig" src="logo.svg" alt=""><h1>Welcome</h1>
       <p class="sub">Log in to comment on routes and see your notifications.</p>
       <label>Email<input id="lEmail" type="email" placeholder="Enter email" autocomplete="email"></label>
       <label>Password<input id="lPass" type="password" placeholder="Enter password" autocomplete="current-password"></label>
       <div class="right"><a href="#" class="lnk" data-go="forgot">Forgot password?</a></div>
       <button class="btn">Log In</button>
       <p class="alt">New commuter? <a href="#" class="lnk" data-go="register">Create account</a></p>
+      <p class="legal">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
     </form>
 
     <!-- register -->
@@ -91,9 +95,12 @@
 
 <!-- ================= APP BAR (home + route) ================= -->
 <header id="appbar" class="appbar" hidden>
-  <a href="#" class="logo" id="logo">RoutePH</a>
+  <a href="#" class="logo" id="logo"><img class="lg" src="logo.svg" alt="">RoutePH</a>
   <div class="me">
-    <div class="who"><b id="who"></b><a href="#" id="btnLogout">Log out</a></div>
+    <div class="udrop" id="uHome">
+      <button class="ubtn" type="button" aria-haspopup="true"><span class="av"></span><span class="un"><b class="uname"></b><small class="urole">Commuter</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="umenu" hidden><div class="uinfo"><b class="uname"></b><small class="uemail"></small></div><button type="button" class="signout">Sign Out</button></div>
+    </div>
     <button class="bell" id="btnBell" aria-label="Notifications">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
       <i id="dot" class="dot" hidden></i>
@@ -105,19 +112,20 @@
 <section id="viewAdmin" class="view adm" hidden>
   <aside class="adm-side">
     <div>
-      <div class="adm-logo">RoutePH</div>
-      <div class="adm-tag">ADMIN</div>
+      <div class="adm-logo"><img class="lg" src="logo.svg" alt="">RoutePH</div>
     </div>
     <nav id="admNav">
-      <button data-tab="dashboard">Dashboard</button>
-      <button data-tab="routes">Routes</button>
-      <button data-tab="comments">Comments</button>
-      <button data-tab="updates">Updates</button>
-      <button data-tab="users">Users</button>
+      <button data-tab="dashboard"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
+      <button data-tab="routes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span>Routes</span></button>
+      <button data-tab="comments"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Comments</span></button>
+      <button data-tab="updates"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Updates</span></button>
+      <button data-tab="users"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Users</span></button>
     </nav>
-    <div class="adm-foot">Signed in as Admin<br><a href="#" id="admLogout">Log out</a></div>
   </aside>
-  <div class="adm-main" id="admMain"></div>
+  <div class="adm-body"><div class="adm-top"><div class="udrop" id="uAdm">
+      <button class="ubtn" type="button" aria-haspopup="true"><span class="av"></span><span class="un"><b class="uname"></b><small class="urole">Developer</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="umenu" hidden><div class="uinfo"><b class="uname"></b><small class="uemail"></small></div><button type="button" class="signout">Sign Out</button></div>
+    </div></div><div class="adm-main" id="admMain"></div></div>
 </section>
 
 <main class="wrap">
