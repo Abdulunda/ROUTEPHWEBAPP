@@ -3,7 +3,6 @@ const ADM = { tab: 'dashboard', tree: [], destId: null, draft: null, cTab: 'repo
 
 function openAdmin() { show('viewAdmin', false); adminTab(ADM.tab || 'dashboard'); }
 $('#admNav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) adminTab(b.dataset.tab); });
-$('#admLogout').addEventListener('click', (e) => { e.preventDefault(); logout(); });
 
 function adminTab(t) {
   ADM.tab = t;
