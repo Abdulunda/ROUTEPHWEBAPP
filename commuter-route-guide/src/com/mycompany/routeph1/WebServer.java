@@ -194,22 +194,18 @@ public class WebServer {
                 return Json.obj("liked", liked, "likes", Db.one("SELECT COUNT(*) c FROM comment_likes WHERE comment_id=?", cid).get("c"));
             }
 
-            // ---- notifications (helpful marks + replies on my comments + updates) ----
+            // ---- notifications (helpful marks on my comments + updates) ----
             case "GET /notifications": {
                 int uid = needUser(ex);
                 return Json.obj("unread", unreadCount(uid), "items", Db.query(
                     "SELECT * FROM (" +
                     " SELECT 'like' AS type, l.id AS id, u.name AS fromName, '' AS text, c.text AS comment, c.destination AS destination, c.route_no AS route, " + RT + " AS routeTitle, l.created_at AS at, l.is_read AS isRead" +
                     "  FROM comment_likes l JOIN comments c ON c.id=l.comment_id JOIN users u ON u.id=l.user_id WHERE c.user_id=? AND l.user_id<>? AND c.status='active'" +
-                    " UNION ALL" +
-                    " SELECT 'reply', r.id, u.name, r.text, c.text, c.destination, c.route_no, " + RT + ", r.created_at, r.is_read" +
-                    "  FROM replies r JOIN comments c ON c.id=r.comment_id JOIN users u ON u.id=r.user_id WHERE c.user_id=? AND r.user_id<>? AND c.status='active'" +
-                    ") t ORDER BY at DESC LIMIT 50", uid, uid, uid, uid),
+                    ") t ORDER BY at DESC LIMIT 50", uid, uid),
                     "advisories", Db.query("SELECT a.id, a.type, a.title, a.body, a.details, a.routes, a.effective_from AS effective, a.created_at AS at, (a.id > u.seen_advisory) AS unread FROM advisories a, users u WHERE u.id=? AND a.notify=1 ORDER BY a.id DESC LIMIT 10", uid));
             }
             case "POST /notifications/read": {
                 int uid = needUser(ex);
-                Db.update("UPDATE replies r JOIN comments c ON c.id=r.comment_id SET r.is_read=1 WHERE c.user_id=?", uid);
                 Db.update("UPDATE comment_likes l JOIN comments c ON c.id=l.comment_id SET l.is_read=1 WHERE c.user_id=?", uid);
                 Db.update("UPDATE users SET seen_advisory=(SELECT COALESCE(MAX(id),0) FROM advisories) WHERE id=?", uid);
                 return Json.obj("ok", true);
@@ -219,7 +215,7 @@ public class WebServer {
     }
 
     static long unreadCount(int uid) throws Exception {
-        long n = ((Number) Db.one("SELECT COUNT(*) c FROM replies r JOIN comments c ON c.id=r.comment_id WHERE c.user_id=? AND r.user_id<>? AND r.is_read=0 AND c.status='active'", uid, uid).get("c")).longValue();
+        long n = 0;
         n += ((Number) Db.one("SELECT COUNT(*) c FROM comment_likes l JOIN comments c ON c.id=l.comment_id WHERE c.user_id=? AND l.user_id<>? AND l.is_read=0 AND c.status='active'", uid, uid).get("c")).longValue();
         n += ((Number) Db.one("SELECT COUNT(*) c FROM advisories a, users u WHERE u.id=? AND a.notify=1 AND a.id>u.seen_advisory", uid).get("c")).longValue();
         return n;
