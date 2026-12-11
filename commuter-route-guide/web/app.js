@@ -387,7 +387,7 @@ function dist(a, b) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
-/* ---------- comments, likes, replies ---------- */
+/* ---------- comments, likes ---------- */
 $('#fComment').addEventListener('submit', (e) => {
   e.preventDefault();
   const text = $('#cText').value.trim();
