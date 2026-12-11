@@ -27,7 +27,7 @@ Leaflet + OpenStreetMap tiles + OSRM road routing: free, no API key. "Start navi
 ## Screens (same as the design video)
 Login / Create account (username, email, password + confirm) / Forgot password in 3 steps
 (email -> 6-box OTP from Gmail -> new password) / Home (latest update banner, fixed PUP location, destinations,
-routes) / Route (map, timeline, Start Navigation, comments with likes + replies) / Notifications (advisories, likes, replies).
+routes) / Route (map, timeline, Start Navigation, comments with likes) / Notifications (advisories, likes).
 
 OTP is used for: forgot password, and verifying a new account's email.
 Post a service advisory: add a row to the `advisories` table in phpMyAdmin.
