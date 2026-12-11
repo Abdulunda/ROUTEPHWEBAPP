@@ -17,7 +17,6 @@ public class Db {
             st.execute("CREATE TABLE IF NOT EXISTS users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(150) NOT NULL UNIQUE, password_hash VARCHAR(128) NOT NULL, salt VARCHAR(64) NOT NULL, verified TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
             st.execute("CREATE TABLE IF NOT EXISTS otp_codes (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(150) NOT NULL, code_hash VARCHAR(64) NOT NULL, expires_at DATETIME NOT NULL, attempts INT NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (email))");
             st.execute("CREATE TABLE IF NOT EXISTS comments (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, destination VARCHAR(50) NOT NULL, route_no INT NOT NULL, text TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)");
-            st.execute("CREATE TABLE IF NOT EXISTS replies (id INT AUTO_INCREMENT PRIMARY KEY, comment_id INT NOT NULL, user_id INT NOT NULL, text TEXT NOT NULL, is_read TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)");
             st.execute("CREATE TABLE IF NOT EXISTS comment_likes (id INT AUTO_INCREMENT PRIMARY KEY, comment_id INT NOT NULL, user_id INT NOT NULL, is_read TINYINT NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY uq_like (comment_id, user_id), FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)");
             st.execute("CREATE TABLE IF NOT EXISTS advisories (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(150) NOT NULL, body TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
             st.execute("CREATE TABLE IF NOT EXISTS search_history (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, origin VARCHAR(255), destination VARCHAR(50) NOT NULL, route_no INT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)");
@@ -57,8 +56,44 @@ public class Db {
         try { st.execute(sql); } catch (SQLException ignore) { /* column already exists */ }
     }
 
+    // ---- connection reuse: opening a new MySQL connection for every query is slow
+    // (especially to the online database), so closed connections are kept and reused.
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> idle = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static final int MAX_IDLE = 8;
+    private static final long CHECK_AFTER_MS = 20_000;
+
     public static Connection get() throws SQLException {
-        return DriverManager.getConnection(url, user, pass);
+        Connection real = null;
+        Object[] e;
+        while ((e = idle.poll()) != null) {
+            Connection c = (Connection) e[0];
+            try {
+                if (!c.isClosed() && (System.currentTimeMillis() - (Long) e[1] < CHECK_AFTER_MS || c.isValid(2))) { real = c; break; }
+            } catch (SQLException ignore) { /* broken, discard */ }
+            try { c.close(); } catch (SQLException ignore) { }
+        }
+        if (real == null) real = DriverManager.getConnection(url, user, pass);
+        return wrap(real);
+    }
+
+    private static Connection wrap(Connection real) {
+        java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean(false);
+        return (Connection) java.lang.reflect.Proxy.newProxyInstance(Db.class.getClassLoader(), new Class<?>[]{Connection.class}, (proxy, m, args) -> {
+            try {
+                String n = m.getName();
+                if (n.equals("close")) {
+                    if (closed.compareAndSet(false, true)) {
+                        if (!real.isClosed() && idle.size() < MAX_IDLE) {
+                            if (!real.getAutoCommit()) { real.rollback(); real.setAutoCommit(true); }
+                            idle.add(new Object[]{real, System.currentTimeMillis()});
+                        } else real.close();
+                    }
+                    return null;
+                }
+                if (n.equals("isClosed")) return closed.get() || real.isClosed();
+                return m.invoke(real, args);
+            } catch (java.lang.reflect.InvocationTargetException ex) { throw ex.getCause(); }
+        });
     }
 
     private static void bind(PreparedStatement ps, Object[] p) throws SQLException {
